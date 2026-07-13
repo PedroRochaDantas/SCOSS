@@ -12,7 +12,7 @@ def Random(train, test, train_labels, test_labels, sample_length):
     final_filter = np.zeros(len(train), dtype=bool)
     final_filter[idx] = True
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def RandomB(train, test, train_labels, test_labels, len_sample):
     train = np.array(train)
@@ -35,7 +35,7 @@ def RandomB(train, test, train_labels, test_labels, len_sample):
 
     final_filter = select_missing_elements(final_filter, len_sample)
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def SCOSS(train, test, train_labels, test_labels, threshold, sample_length):
 
@@ -49,7 +49,7 @@ def SCOSS(train, test, train_labels, test_labels, threshold, sample_length):
 
     final_filter = select_missing_elements(final_filter, sample_length)
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
   
 def SCOSSB(train, test, train_labels, test_labels, threshold, len_sample):
     classes = np.unique(train_labels)
@@ -59,81 +59,60 @@ def SCOSSB(train, test, train_labels, test_labels, threshold, len_sample):
     len_class_sample = max(1, len_sample // num_classes)
     final_filter = np.zeros_like(threshold, dtype = bool)
 
-    #for each class:
     for classe in classes:
         
-        #select equivalent threshold
         class_threshold, class_idxs = utils.select_class_threshold(threshold, train_labels, classe)
 
-        #calculate the number of intervalos
         num_intervals = min(len_class_sample, utils.select_number_of_intervals(threshold, class_threshold, PARTITIONS_NUMBER))
         
         elements_per_interval = len(class_threshold) // num_intervals
 
-        #select intervals
         intervals = utils.create_intervals_per_group(class_threshold, elements_per_interval)
-        
-        #sample
+  
         class_filter = simple_selection(class_threshold, intervals, len_class_sample, np.zeros(len(class_threshold), dtype=bool))
 
-        #select missing values if exists (balanced - per class)
         class_filter = select_missing_elements(class_filter, len_class_sample)
 
-        #mapping to final filter
         final_filter[class_idxs[class_filter]] = True
 
         if np.sum(final_filter) == len_sample:
             break
     
 
-    # select missing elementos if exists
     final_filter = select_missing_elements(final_filter, len_sample)
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def SCOSSCC(train, test, train_labels, test_labels, threshold, len_sample, labels_CC, percentage):
 
     len_sample_IS = int(len_sample * percentage)
     len_sample_CC = len_sample - len_sample_IS
 
-# BALANCED INTERVAL SELECTION
-########################################################################################
     classes = np.unique(train_labels)
     num_classes = len(classes)
-
 
     len_class_sample = max(1, len_sample_IS // num_classes)
     final_filter = np.zeros_like(threshold, dtype = bool)
 
-    #for each class:
     for classe in classes:
-        
-        #select equivalent threshold
+  
         class_threshold, class_idxs = utils.select_class_threshold(threshold, train_labels, classe)
 
-        #calculate the number of intervalos
         num_intervals = min(len_class_sample, utils.select_number_of_intervals(threshold, class_threshold, PARTITIONS_NUMBER))
-        #
-        # print(num_intervals, end = ' |')
+        
         elements_per_interval = len(class_threshold) // num_intervals
 
-        #select intervals
         intervals = utils.create_intervals_per_group(class_threshold, elements_per_interval)
         
-        #sample
         class_filter = simple_selection(class_threshold, intervals, len_class_sample, np.zeros(len(class_threshold), dtype=bool))
 
-        #select missing values if exists (balanced - per class)
         class_filter = select_missing_elements(class_filter, len_class_sample)
 
-        #mapping to final filter
         final_filter[class_idxs[class_filter]] = True
 
         if np.sum(final_filter) == len_sample_IS:
             break
 
-# CONNECTED COMPONENTS
-############################################################################################
     component_sizes = np.bincount(labels_CC)
 
     mask_remaining = ~final_filter
@@ -153,8 +132,6 @@ def SCOSSCC(train, test, train_labels, test_labels, threshold, len_sample, label
 
     cc_size = np.percentile(remaining_sizes, 50) if remaining_sizes else 0
 
-
-    #one per component garanteed (priorizing greater components)
     for comp, comp_nodes in sorted_components:
         if len(cc_selected) < len_sample_CC and len(comp_nodes) > 0 and component_sizes[comp] >= cc_size:
             chosen = np.random.choice(comp_nodes, 1, replace=False)
@@ -162,7 +139,6 @@ def SCOSSCC(train, test, train_labels, test_labels, threshold, len_sample, label
 
     remaining = len_sample_CC - len(cc_selected)
 
-    #choose extra elements if there are remaining
     if remaining > 0:
         already_selected = set(cc_selected)
 
@@ -176,16 +152,15 @@ def SCOSSCC(train, test, train_labels, test_labels, threshold, len_sample, label
     final_filter[cc_selected] = True
     final_filter = final_filter.astype(bool)
 
-    # select missing elementos if exists (final fallback)
     final_filter = select_missing_elements(final_filter, len_sample)
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def Moderate(train, test, train_labels, test_labels, threshold, sample_length):
 
     final_filter = moderate_selection(threshold, sample_length)
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def ModerateB(train, test, train_labels, test_labels, threshold, sample_length):
     train = np.array(train)
@@ -214,14 +189,9 @@ def ModerateB(train, test, train_labels, test_labels, threshold, sample_length):
             class_filter = moderate_selection(class_threshold, k)
             final_filter[class_idxs[class_filter]] = True
 
-    return (*utils.select_features(final_filter, train, test, train_labels, test_labels), final_filter)
+    return utils.select_features(final_filter, train, test, train_labels, test_labels)
 
 def create_filter(threshold, intervalo):
-    """
-    threshold : array de valores
-    intervalo : tupla (a, b)
-    ultimo : bool -> se é o último intervalo
-    """
 
     a, b = intervalo
     

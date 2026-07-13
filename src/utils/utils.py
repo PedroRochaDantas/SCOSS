@@ -11,7 +11,6 @@ def select_features(filtro, treino, teste, treino_labels, teste_labels):
     labels_treino_filtrado = np.array(treino_labels)[filtro]
     labels = np.concatenate([labels_treino_filtrado, teste_labels])
 
-    #indexes
     train_index = np.arange(len(treino_filtrado))
     test_index = np.arange(len(treino_filtrado), len(features))
 
@@ -101,27 +100,14 @@ def select_number_of_intervals(threshold, class_threshold, class_parameter):
     return max(1, int(round((class_parameter * amplitude_class) / amplitude_all)))
 
 def run_ball_tree(features, k=100):
-    """
-    Constrói uma estrutura BallTree a partir das features e retorna os rankings dos vizinhos mais próximos.
-
-    Args:
-        features (numpy.ndarray): Array de características (features) usado para construir a árvore.
-                                  Formato esperado: (n_samples, n_features).
-        k (int, opcional): Número de vizinhos mais próximos a serem retornados para cada amostra. Default: 100.
-
-    Returns:
-        - rks (numpy.ndarray): Índices dos k vizinhos mais próximos para cada ponto no array de entrada.
-    """
-    # Verifica se as features são válidas
+  
     if not isinstance(features, np.ndarray):
         raise ValueError("As 'features' devem ser um array do tipo numpy.ndarray.")
     if features.ndim != 2:
         raise ValueError("As 'features' devem ser um array 2D no formato (n_samples, n_features).")
 
-    # Cria a estrutura BallTree
     tree = BallTree(features)
 
-    # Realiza a consulta para encontrar os k vizinhos mais próximos
     _, rks = tree.query(features, k=k)
 
     return rks
@@ -129,7 +115,7 @@ def run_ball_tree(features, k=100):
 def knn_to_csr_fast(indices):
     n, k = indices.shape
     
-    neighbors = indices[:, 1:]  # remove self
+    neighbors = indices[:, 1:]  
     
     row = np.repeat(np.arange(n), k-1)
     col = neighbors.flatten()
@@ -140,7 +126,7 @@ def knn_to_csr_fast(indices):
 
 def compute_connected_components(rks):
     A = knn_to_csr_fast(rks)
-    A = A.maximum(A.T)          # create a digraph (directed graph)
+    A = A.maximum(A.T)          
 
     n_comp, labels = connected_components(A, directed=False)
 

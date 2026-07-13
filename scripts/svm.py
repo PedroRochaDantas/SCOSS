@@ -26,7 +26,7 @@ def main():
 
     threshold = utils.compute_median_distances(train_features, train_labels)
 
-    features, labels, train_index, test_index, _ = coreset.select_sample_method(CORESET_SELECTION_METHOD, train_features, test_features, train_labels, test_labels, threshold, math.ceil(len(train_features) * RATIO), rks_cc)
+    features, labels, train_index, test_index = coreset.select_sample_method(CORESET_SELECTION_METHOD, train_features, test_features, train_labels, test_labels, threshold, math.ceil(len(train_features) * RATIO), rks_cc)
 
     X_train = features[train_index]
     y_train = labels[train_index]
